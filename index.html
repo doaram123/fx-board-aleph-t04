@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘의 진짜 정보판 — USD/KRW 환율 모니터 (ALEPH T04)</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <span class="badge">ALEPH T04 · 공개 심사 화면 (로그인 없음)</span>
+        <h1>오늘의 진짜 정보판</h1>
+        <p class="subtitle">USD/KRW 환율 모니터링 · 장애 폴백 및 일별 변화 비교 대시보드</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-fetch-live" class="btn btn-primary">실제 환율 지금 조회</button>
+      </div>
+    </header>
+
+    <!-- 섹션 1: 실제 공개 데이터 (USD/KRW) -->
+    <section class="card">
+      <div class="card-head">
+        <h2>1. 실제 공개 데이터 현황 (USD/KRW)</h2>
+        <span id="live-status-pill" class="pill pill-neutral">불러오는 중...</span>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric-box highlight">
+          <div class="metric-label">현재 값 (정규화)</div>
+          <div class="metric-value">
+            <span id="live-value">-</span>
+            <span id="live-unit" class="unit">KRW</span>
+          </div>
+          <div id="live-delta" class="metric-delta">전일 대비: 계산 대기 중</div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">출처</span>
+            <span id="live-source" class="meta-val">Frankfurter API</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">출처 URL</span>
+            <a id="live-source-url" class="meta-val link" href="https://api.frankfurter.dev/v2/rate/usd/krw" target="_blank" rel="noopener noreferrer">
+              https://api.frankfurter.dev/v2/rate/usd/krw
+            </a>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">출처 시각 (관측일)</span>
+            <span id="live-observed-at" class="meta-val">-</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">조회 시각</span>
+            <span id="live-fetched-at" class="meta-val">-</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">기준 시간대</span>
+            <span id="live-timezone" class="meta-val">Asia/Seoul (KST)</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">오류 코드 / 상태</span>
+            <span id="live-error-code" class="meta-val">none</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="live-fallback-box" class="alert alert-error hidden"></div>
+
+      <details class="details-box">
+        <summary>원본 응답 · 저장값 · 화면 표시값 대조 보기 (T04-C10)</summary>
+        <div class="compare-grid">
+          <div>
+            <h4>원본 응답 (Raw API)</h4>
+            <pre id="live-raw-json">-</pre>
+          </div>
+          <div>
+            <h4>저장값 (Supabase 정규화)</h4>
+            <pre id="live-stored-json">-</pre>
+          </div>
+          <div>
+            <h4>화면 표시값</h4>
+            <pre id="live-display-json">-</pre>
+          </div>
+        </div>
+      </details>
+
+      <h3>실제 일별 기록 (Asia/Seoul 기준 하루 1건)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>KST 날짜</th>
+              <th>값</th>
+              <th>단위</th>
+              <th>출처 시각</th>
+              <th>조회 시각</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody id="live-history-body">
+            <tr><td colspan="6" class="empty">저장된 기록이 아직 없습니다. 위 버튼을 눌러 조회하세요.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="live-recalc-note" class="note"></p>
+    </section>
+
+    <!-- 섹션 2: 합성 fixture 장애 재현 패널 -->
+    <section class="card">
+      <div class="card-head">
+        <h2>2. 외부 데이터 소스 실패 5종 재현 & 복구 (합성 fixture 전용)</h2>
+        <span id="fx-status-pill" class="pill pill-neutral">대기 중</span>
+      </div>
+      <p class="note warning-note">
+        ⚠️ 아래는 과제 제공 합성 자료(<code>fixtures/aleph-04/</code>)로만 동작하는 시뮬레이션입니다.
+        날짜(<code>2026-08-24</code>, <code>2026-08-25</code>)는 합성 시계이며 위의 실제 환율 기록과 완전히 분리됩니다.
+      </p>
+
+      <div class="btn-group">
+        <button class="btn btn-outline" data-fx="reset">Reset (초기화)</button>
+        <button class="btn btn-secondary" data-fx="normal-d1-a">D1-A (100)</button>
+        <button class="btn btn-secondary" data-fx="normal-d1-b">D1-B (105, 같은날 갱신)</button>
+        <button class="btn btn-secondary" data-fx="normal-d2">D2 (120, 다음날)</button>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-danger" data-fx="timeout">실패1: 지연 (timeout)</button>
+        <button class="btn btn-danger" data-fx="auth-401">실패2: 401 거부 (auth_401)</button>
+        <button class="btn btn-danger" data-fx="rate-429">실패3: 호출 제한 (rate_429)</button>
+        <button class="btn btn-danger" data-fx="offline">실패4: 오프라인 (offline)</button>
+        <button class="btn btn-danger" data-fx="schema-break">실패5: 형식 변경 (schema_break)</button>
+        <button class="btn btn-success" data-fx="recover-d2">재시도 → 복구 (RECOVER-D2)</button>
+      </div>
+
+      <div class="fx-summary">
+        <div class="fx-box">
+          <div class="meta-label">마지막 정상값</div>
+          <div class="fx-val"><span id="fx-last-value">-</span> <small id="fx-last-unit"></small></div>
+        </div>
+        <div class="fx-box">
+          <div class="meta-label">상태 / error_code</div>
+          <div class="fx-val"><span id="fx-state">idle</span> / <span id="fx-error-code">none</span></div>
+        </div>
+        <div class="fx-box">
+          <div class="meta-label">일별 행 수</div>
+          <div class="fx-val" id="fx-row-count">0</div>
+        </div>
+        <div class="fx-box">
+          <div class="meta-label">전일 대비 변화</div>
+          <div class="fx-val" id="fx-delta">-</div>
+        </div>
+      </div>
+
+      <div id="fx-alert" class="alert alert-info">
+        먼저 <strong>D1-A → D1-B</strong> 순서로 정상값을 만든 뒤 실패 버튼 5종을 눌러 보세요.
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>합성 날짜</th>
+              <th>record_id</th>
+              <th>값</th>
+              <th>단위</th>
+              <th>출처 시각</th>
+              <th>갱신 시각</th>
+            </tr>
+          </thead>
+          <tbody id="fx-history-body">
+            <tr><td colspan="6" class="empty">합성 기록이 비어 있습니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>이 화면에는 개인정보 및 비밀키가 포함되지 않습니다. · 기준 시간대: <code>Asia/Seoul</code></p>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
